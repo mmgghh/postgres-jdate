@@ -1,38 +1,26 @@
-# jdate
+# jdate – Jalali dates and timestamps for PostgreSQL
 
 [![CI](https://github.com/mmgghh/postgres-jdate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mmgghh/postgres-jdate/actions/workflows/ci.yml)
 
-Native PostgreSQL types for the Jalali (Persian / Solar Hijri) calendar: `jdate`
-(a date), `jtimestamp` (a timestamp without time zone), `jtimestamptz` (a
-timestamp with time zone) and the range types `jdaterange`, `jtsrange` and
-`jtstzrange` over them.
+`jdate` is a PostgreSQL extension for the Jalali (Persian, Solar Hijri)
+calendar. Use it to convert Gregorian dates in SQL, group reports by Jalali
+month, or store and index Persian calendar dates and timestamps.
 
-Unlike text-based Jalali helpers (this project supersedes
-[`jalali_utils`](https://github.com/teamappir/jalali_utils)), `jdate` is a
-real 4-byte base type, **binary-compatible with Postgres's own `date`**: it
-stores the same 4 bytes (days since 2000-01-01), so `jdate -> date` is a free
-cast, and comparisons, sorting, indexing, and `GROUP BY`/`DISTINCT` all reuse
-Postgres's own hardened `date` machinery instead of re-parsing strings. The
-other direction is checked, not free: `date` covers far more days than the
-Jalali algorithm does, so `date -> jdate` validates the supported range (see
-[Supported range](docs/SPECIFICATION.md#supported-range)).
+- Store Jalali days as `jdate` and timestamps as `jtimestamp` or
+  `jtimestamptz`. Use `jdaterange`, `jtsrange`, and `jtstzrange` for periods.
+- Convert to and from PostgreSQL's date and timestamp types. Casts into the
+  Jalali types check the [supported range](docs/SPECIFICATION.md#supported-range).
+- Use Jalali month arithmetic, calendar fields, truncation, and day or month
+  grouping keys. The types support B-tree and hash indexes.
 
-`jtimestamp` and `jtimestamptz` do the same for `timestamp` and `timestamptz`:
-8 bytes, core's representation and binary format, Jalali text input and output
-(`1403-01-01 12:30:45`), core's hashing and ordering, and Jalali rules wherever the
-calendar matters (month arithmetic, `year` / `month` fields, truncation, month and
-day keys). The three types compare with each other, and there are no implicit casts
-(see [The Jalali timestamp types](docs/SPECIFICATION.md#the-jalali-timestamp-types)).
-
-Date math uses the algorithm published by Kazimierz M. Borkowski (*The Persian
-calendar for 3000 years*, 1996), the same one used by
-[`jalaali-js`](https://github.com/jalaali/jalaali-js): a table of break years
-that corrects the 33-year leap cycle, published as exact for Jalali years `-61`
-to `3177` (Gregorian 0560-03-20 to 3799-03-19), rather than a plain 33-year
-rule (see [The calendar algorithm](docs/SPECIFICATION.md#the-calendar-algorithm)).
+The native types share PostgreSQL's storage and binary representations:
+4 bytes for dates and 8 bytes for timestamps. Date conversion uses
+[Borkowski's calendar algorithm](docs/SPECIFICATION.md#the-calendar-algorithm).
+For applications using `jalali_utils`, see [the migration examples](#coming-from-jalali_utils).
 
 **Contents:**
 [Install](#install) ·
+[Quick start](#quick-start) ·
 [Versioning and upgrades](#versioning-and-upgrades) ·
 [Backup and restore](#backup-and-restore) ·
 [Usage](#usage) ·
@@ -46,7 +34,14 @@ rule (see [The calendar algorithm](docs/SPECIFICATION.md#the-calendar-algorithm)
 
 ## Install
 
+Build from source on a PostgreSQL 16 or later server. Install a C compiler,
+`make`, and the matching PostgreSQL server development files first. The
+[releases page](https://github.com/mmgghh/postgres-jdate/releases) includes
+tagged source archives.
+
 ```sh
+git clone https://github.com/mmgghh/postgres-jdate.git
+cd postgres-jdate
 make
 sudo make install     # copies jdate.so + control/SQL files into your
                        # PostgreSQL installation -- like any C extension,
@@ -64,12 +59,11 @@ Then, connected to the target database, as a superuser (the script writes into
 CREATE EXTENSION jdate;
 ```
 
-Requires PostgreSQL 16 or later (`make` stops with an error on PostgreSQL 12
-to 15). Two features need more than that baseline: `pg_input_is_valid()` and
-`pg_input_error_info()` work with `jdate` from 16, while `COPY ...
-(ON_ERROR ignore)` skipping bad `jdate` values needs 17 (see
-[Soft errors](docs/SPECIFICATION.md#soft-errors)). What has actually been run on which version is
-listed under [Supported PostgreSQL versions](docs/SPECIFICATION.md#supported-postgresql-versions).
+The CI matrix covers PostgreSQL 16, 17, and 18.
+`pg_input_is_valid()` and `pg_input_error_info()` work with `jdate` on
+PostgreSQL 16 and later. Skipping invalid inputs with `COPY ... (ON_ERROR ignore)`
+requires PostgreSQL 17 or later. See [soft errors](docs/SPECIFICATION.md#soft-errors)
+and [version coverage](docs/SPECIFICATION.md#supported-postgresql-versions).
 
 ### Installing into a schema
 
@@ -93,6 +87,31 @@ extension. That is also why those syntaxes work whether or not `s` is on the
 `ALTER EXTENSION jdate SET SCHEMA ...` is refused (`extension "jdate" does not
 support SET SCHEMA`, SQLSTATE `0A000`); to use a different schema, drop and
 recreate the extension. `DROP EXTENSION` removes the nine functions again.
+
+## Quick start
+
+After enabling the extension, convert a Gregorian date to its Jalali equivalent
+or cast it back to a PostgreSQL `date`.
+
+```sql
+SELECT DATE '2024-03-20'::jdate AS jalali_date;      -- 1403-01-01
+SELECT '1403-01-01'::jdate::date AS gregorian_date;   -- 2024-03-20
+```
+
+For example, group records stored as Gregorian dates by Jalali month.
+
+```sql
+WITH orders (placed_on) AS (
+    VALUES (DATE '2024-03-20'), (DATE '2024-04-19'), (DATE '2024-04-20')
+)
+SELECT jmonth_format(placed_on::jdate) AS jalali_month, count(*) AS orders
+FROM orders
+GROUP BY jalali_month
+ORDER BY jalali_month;
+```
+
+This returns two orders in `1403-01` and one in `1403-02`. For timestamped
+events, see [time zones](#time-zones) before choosing the reporting zone.
 
 ## Versioning and upgrades
 
@@ -454,7 +473,7 @@ There are five layers: a standalone C test of the calendar code, the
 `pg_regress` suite (36 test files), a `pg_dump`/restore round trip, a `pgbench`
 concurrency stress run and a performance report. CI (GitHub Actions,
 `.github/workflows/ci.yml`) runs all of them on PostgreSQL 16, 17 and 18 for
-every push to `develop` and every pull request. The local harness runs the
+pushes to `main` and `develop` and for pull requests. The local harness runs the
 first three on PostgreSQL 18 only, without root:
 
 ```sh
