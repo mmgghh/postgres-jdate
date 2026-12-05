@@ -65,6 +65,18 @@ PostgreSQL 16 and later. Skipping invalid inputs with `COPY ... (ON_ERROR ignore
 requires PostgreSQL 17 or later. See [soft errors](docs/SPECIFICATION.md#soft-errors)
 and [version coverage](docs/SPECIFICATION.md#supported-postgresql-versions).
 
+### Install with PGXN
+
+Once the distribution is published on PGXN, install it with the
+[PGXN client](https://pgxn.github.io/pgxnclient/). The same compiler and
+PostgreSQL development files are required.
+
+```sh
+pgxn install --sudo -- postgres-jdate
+```
+
+Then run `CREATE EXTENSION jdate;` as a superuser in the target database.
+
 ### Installing into a schema
 
 The extension is **not relocatable**: choose its schema when you create it,
@@ -116,9 +128,28 @@ events, see [time zones](#time-zones) before choosing the reporting zone.
 ## Versioning and upgrades
 
 Releases are tagged `vMAJOR.MINOR.PATCH` (see the [changelog](CHANGELOG.md)); the
-extension version in `jdate.control` is the `MAJOR.MINOR` part, so `v1.0.0` is
-extension version `1.0`. A patch release changes only the C library and the
-documentation, not the SQL objects, so the extension version stays the same.
+extension version in `jdate.control` is the `MAJOR.MINOR` part, so `v1.0.0` and
+`v1.0.1` both use extension version `1.0`. Patch releases keep the same SQL
+objects and extension version.
+
+### Build a PGXN release archive
+
+With Git, Python 3, and the build prerequisites installed, update the
+distribution version in [META.json](META.json) to match the release tag
+without its leading `v`. The version in `provides.jdate` uses PGXN's
+three-part format, so SQL extension version `1.0` is recorded as `1.0.0`.
+
+```sh
+make dist                         # archive the current commit
+make dist DIST_REF=v1.0.1        # archive a specific tag after creating it
+```
+
+For version `1.0.1`, both commands write `dist/postgres-jdate-1.0.1.zip`
+when the selected commit contains that metadata. Install the local archive
+using `pgxn install --sudo -- ./dist/postgres-jdate-1.0.1.zip` and test it
+before uploading to [PGXN Manager](https://manager.pgxn.org/).
+
+### Upgrade the SQL extension
 
 `1.0` is the first and only extension version: one script, `jdate--1.0.sql`, and no
 upgrade scripts. If a later release changes the SQL objects, it ships a new

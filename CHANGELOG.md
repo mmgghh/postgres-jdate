@@ -6,6 +6,11 @@ All notable changes to this project are recorded here. The format follows
 `MAJOR.MINOR` part of the tag (tag `v1.0.0` is extension version `1.0`); see
 [Versioning and upgrades](README.md#versioning-and-upgrades).
 
+## [1.0.1] - 2026-12-05
+
+- Add PGXN distribution metadata and a source ZIP target. The distribution
+  version is `1.0.1` and the installed extension version remains `1.0`.
+
 ## [1.0.0] - 2026-11-19
 
 The first release. One install script (`jdate--1.0.sql`), no upgrade scripts.
@@ -75,4 +80,5 @@ Requires PostgreSQL 16 or later; the regression suite runs in CI on 16, 17 and 1
   `jtimestamptz` sweep, a full-range sweep and a performance report. CI runs
   these on PostgreSQL 16, 17 and 18. See [docs/TESTING.md](docs/TESTING.md).
 
+[1.0.1]: https://github.com/mmgghh/postgres-jdate/releases/tag/v1.0.1
 [1.0.0]: https://github.com/mmgghh/postgres-jdate/releases/tag/v1.0.0

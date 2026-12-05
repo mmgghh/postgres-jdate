@@ -16,6 +16,9 @@ log/
 /test/regression.diffs
 /test/regression.out
 
+# Local release archives
+/dist/
+
 # dev/test-cluster.sh's local, root-free PostgreSQL instance
 /.dev/
 

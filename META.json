@@ -1,0 +1,40 @@
+{
+  "name": "postgres-jdate",
+  "abstract": "Native Jalali date, timestamp, and range types for PostgreSQL",
+  "description": "Use the Jalali (Persian, Solar Hijri) calendar directly in PostgreSQL for Gregorian date conversion, Jalali calendar arithmetic, and reporting by Jalali month.",
+  "version": "1.0.1",
+  "maintainer": ["Mohammad (mmgghh)"],
+  "license": "mit",
+  "release_status": "stable",
+  "prereqs": {
+    "runtime": {
+      "requires": {
+        "PostgreSQL": "16.0.0"
+      }
+    }
+  },
+  "provides": {
+    "jdate": {
+      "abstract": "Jalali dates, timestamps, and ranges",
+      "file": "jdate--1.0.sql",
+      "docfile": "README.md",
+      "version": "1.0.0"
+    }
+  },
+  "resources": {
+    "homepage": "https://github.com/mmgghh/postgres-jdate",
+    "bugtracker": {
+      "web": "https://github.com/mmgghh/postgres-jdate/issues"
+    },
+    "repository": {
+      "url": "https://github.com/mmgghh/postgres-jdate.git",
+      "web": "https://github.com/mmgghh/postgres-jdate",
+      "type": "git"
+    }
+  },
+  "meta-spec": {
+    "version": "1.0.0",
+    "url": "https://pgxn.org/meta/spec.txt"
+  },
+  "tags": ["jalali", "persian calendar", "solar hijri", "date", "timestamp", "range"]
+}

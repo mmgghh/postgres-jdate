@@ -33,3 +33,14 @@ endif
 test-jalaali: src/jalaali.c src/jalaali.h src/test_jalaali.c
 	$(CC) -std=c99 -Wall -Wextra -O2 -Isrc -o $(JALAALI_TEST) src/jalaali.c src/test_jalaali.c
 	./$(JALAALI_TEST)
+
+DIST_REF ?= HEAD
+.PHONY: dist
+dist:
+	@set -eu; \
+	ref=$$(git rev-parse --verify "$(DIST_REF)^{commit}"); \
+	meta=$$(git show "$$ref:META.json"); \
+	package=$$(printf '%s\n' "$$meta" | python3 -c 'import json, sys; meta = json.load(sys.stdin); print(meta["name"] + "-" + meta["version"])'); \
+	mkdir -p dist; \
+	git archive --format=zip --prefix="$$package/" --output="dist/$$package.zip" "$$ref"; \
+	printf '%s\n' "dist/$$package.zip"
