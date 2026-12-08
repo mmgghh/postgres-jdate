@@ -67,9 +67,9 @@ and [version coverage](docs/SPECIFICATION.md#supported-postgresql-versions).
 
 ### Install with PGXN
 
-Once the distribution is published on PGXN, install it with the
-[PGXN client](https://pgxn.github.io/pgxnclient/). The same compiler and
-PostgreSQL development files are required.
+Install the [published `postgres-jdate` package](https://pgxn.org/dist/postgres-jdate/1.0.1/)
+with the [PGXN client](https://pgxn.github.io/pgxnclient/). The same compiler
+and PostgreSQL development files are required.
 
 ```sh
 pgxn install --sudo -- postgres-jdate
