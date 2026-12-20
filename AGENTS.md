@@ -63,8 +63,8 @@ make dist [DIST_REF=v1.0.1]
 - `dev/` — local harness (`test-cluster.sh`), dump round trip, pgbench stress scripts (`dev/pgbench/`), exhaustive sweep, performance report; `.github/workflows/ci.yml` runs `test`, `stress`, `perf` jobs across PG 16–18.
 
 ## Conventions and gotchas
-- Keep changes minimal and consistent with surrounding C/SQL style and comments. Avoid committing generated artifacts (`*.o`, `*.so`, `*.bc`, `test/results/`, `dist/`, `.dev/`, `src/test_jalaali`); see `.gitignore`.
-- **Never scan, list, read, or grep `ignore_me/` anywhere** (local reference material, gitignored). Do not add or commit `docs/superpowers` (or similar plan/plugin docs); `docs/plans/`, `docs/design/`, `docs/orchestrate/` are gitignored local notes.
+- Avoid committing generated artifacts (`*.o`, `*.so`, `*.bc`, `test/results/`, `dist/`, `.dev/`, `src/test_jalaali`); see `.gitignore`.
+- `docs/plans/`, `docs/design/`, `docs/orchestrate/` are gitignored local notes.
 - Extension is **not relocatable** and requires a superuser to create. Nine overloads (`extract`, `timezone`, `overlaps`) intentionally live in `pg_catalog`; `ALTER EXTENSION jdate SET SCHEMA` must fail with `0A000`. Choose schema via `CREATE EXTENSION jdate SCHEMA s`.
 - **`REGRESS` in `Makefile` must stay on one line** (parsed by `dev/test-cluster.sh`). `extension_schema` must stay last because it drops/recreates the extension. New timestamp tests use `jt_*` names.
 - Adding a regression test: create `test/sql/NAME.sql`, append `NAME` before `extension_schema` in `REGRESS`, create empty `test/expected/NAME.out`, run `dev/test-cluster.sh test NAME`, read `test/results/NAME.out` line by line and copy only after verifying expected behavior; never blindly regenerate expected output. Whole-suite gate: `dev/test-cluster.sh check`.
@@ -77,4 +77,4 @@ make dist [DIST_REF=v1.0.1]
 2. Add/update regression SQL and readable expected output; run targeted `dev/test-cluster.sh test <name>` then full `dev/test-cluster.sh check`.
 3. For SQL object changes: update `jdate--1.0.sql` and guards/counts in tests (`sqlstate`, `parallel`, range/ops tests as applicable), confirm PG 16–18 compatibility and `extension_schema` behavior.
 4. For dump/restore/range/stress-sensitive changes: run `dev/dump-roundtrip.sh` and relevant stress/sweep scripts in CI or on a scratch server.
-5. Before finishing, review `git status --short`; ensure no generated/ignored files or secrets are staged, and ask whether to commit/push because the repo has changes.
+5. Before finishing, review `git status --short`; ensure no generated/ignored files are staged.
